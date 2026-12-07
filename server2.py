@@ -19,7 +19,7 @@ def send_messages():
             break
 
 
-def receive_messages():
+def receive_messages(clientSocket):
     while True:
         try:
             byte_message = clientSocket.recv(1024)
@@ -30,7 +30,11 @@ def receive_messages():
                 break
 
             str_message = byte_message.decode("utf-8")
+            chat.append(str_message)
             print(f"Received message from client: {str_message}")
+            print(f"Chat History: {chat}")
+            for client in party:
+                client.sendall(str(chat).encode("utf-8") + b"\n")
         except ConnectionResetError:
             print("Client has disconnected. Type 'exit' to close the server.")
             clientSocket.close()
@@ -41,11 +45,21 @@ def receive_messages():
 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 s.bind((socket.gethostname(), 22357))
 s.listen(5)
-clientSocket, address = s.accept()
-print(f"Connection established to address {address}")
+party = []
+chat = []
+#clientSocket, address = s.accept()
+#print(f"Connection established to address {address}")
+while True:
+    print('Waiting for the incoming connections')
+    cli, ip = s.accept()
+    print(f"Connection established to address {ip}")
+    party.append(cli)
+    print(f"Current connections {party}")
+    thread1 = threading.Thread(target=receive_messages, daemon=True, args = (cli,))
+    thread1.start()
 
-thread1 = threading.Thread(target=receive_messages, daemon=True)
-thread1.start()
+
 send_messages()
 clientSocket.close()
 s.close()
+
